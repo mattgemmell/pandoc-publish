@@ -77,6 +77,17 @@ def string_to_slug(text):
 	# Return in lowercase
 	return text.lower()
 
+def inline_markdown_to_html(text):
+	# Converts simple inline Markdown (code, bold, italic) to HTML.
+	# Pandoc doesn't process Markdown within HTML elements by default, so a ToC in HTML
+	# output mode needs this done for it.
+	text = re.sub(r'`([^`]+)`', r'<code>\1</code>', text)
+	text = re.sub(r'(?<![\w*])\*\*(?=\S)(.+?)(?<=\S)\*\*(?![\w*])', r'<strong>\1</strong>', text)
+	text = re.sub(r'(?<![\w_])__(?=\S)(.+?)(?<=\S)__(?![\w_])', r'<strong>\1</strong>', text)
+	text = re.sub(r'(?<![\w*])\*(?=\S)(.+?)(?<=\S)\*(?![\w*])', r'<em>\1</em>', text)
+	text = re.sub(r'(?<![\w_])_(?=\S)(.+?)(?<=\S)_(?![\w_])', r'<em>\1</em>', text)
+	return text
+
 def generate_toc(markdown_text, start=1, depth=3, ordered=True, plain=False, output="markdown", classes=[]):
 	
 	# Generate a hierarchical table of contents for Markdown (atx-style, hash-prefixed) headings.
@@ -87,6 +98,9 @@ def generate_toc(markdown_text, start=1, depth=3, ordered=True, plain=False, out
 	# 	plain: if True, omit all CSS classes, and the .page-number links for each entry
 	# 	output: "markdown" (nested list, uses attribute-list syntax for classes) or "html"
 	# 	classes: CSS classes (without leading period) to apply to overall list
+	#
+	# A heading can specify its own ToC text, which differs from the heading itself, with a
+	# toc attribute: # Chapter One {toc="One"}. The link still points at the heading.
 	
 	
 	# Find all headings.
@@ -113,16 +127,37 @@ def generate_toc(markdown_text, start=1, depth=3, ordered=True, plain=False, out
 		id_override = None
 		if id_match:
 			id_override = id_match.group(1)
+
+		# Extract attribute block (if any) from end of heading.
+		attr_block = ""
+		title_main = title
+		attr_match = re.search(r'\{([^\}]*)\}\s*$', title)
+		if attr_match:
+			attr_block = attr_match.group(1)
+			title_main = title[:attr_match.start()].rstrip()
+
+		# Try to extract toc attribute from the attribute block.
+		toc_override = None
+		toc_match = re.search(r'toc\s*=\s*"([^"]+)"', attr_block)
+		if not toc_match:
+			toc_match = re.search(r"toc\s*=\s*'([^']+)'", attr_block)
+		if not toc_match:
+			toc_match = re.search(r'toc\s*=\s*([^\s}]+)', attr_block)
+		if toc_match:
+			toc_override = toc_match.group(1)
+
+		# The heading's text, with links reduced to their text but inline formatting kept.
+		heading_text = re.sub(r'\[([^\]]+)\]\([^)]+\)', r'\1', title_main).strip()
 		
-		# Remove any Markdown formatting from title (e.g. inline code, emphasis, links).
-		clean_title = re.sub(r'[_*`#]', '', title)
-		# Remove Markdown links, keep text.
-		clean_title = re.sub(r'\[([^\]]+)\]\([^)]+\)', r'\1', clean_title).strip()
-		# Remove trailing attribute strings.
-		clean_title = re.sub(r'{[^\}]+}\s*$', '', clean_title).strip()
+		# Text shown in the ToC: the toc attribute if given, else the heading's text.
+		clean_title = toc_override if toc_override else heading_text
+		if as_html:
+			# Markdown isn't processed inside HTML, so convert any inline formatting ourselves.
+			clean_title = inline_markdown_to_html(clean_title)
 		
-		# Generate anchor by turning title into slug.
-		slug = string_to_slug(clean_title)
+		# Generate anchor by turning the heading (never the toc override) into a slug,
+		# since that's what pandoc uses for the heading's own id.
+		slug = string_to_slug(heading_text)
 		if id_override:
 			slug = id_override
 		

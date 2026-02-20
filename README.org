@@ -454,6 +454,10 @@ If you wish to exclude a given heading from the table of contents (such as the h
 
 : # Contents	{.unlisted}
 
+If you want a heading to appear in the table of contents with different text from the heading itself (for example a shorter title, or one without a subtitle), give that heading a =toc= attribute. The ToC entry will show the =toc= text, but still link to the heading. Inline Markdown formatting such as emphasis, strong, or code is kept in ToC entries, and is converted to HTML when =output=html= is used.
+
+: # Chapter One: The Beginning of the Whole Affair	{toc="Chapter One"}
+
 Each table of contents has the default behaviour of only including headings which occur /after/ itself in the document, and only including headings down to a depth of 3 (i.e. heading levels 1, 2, and 3). These behaviours can be customised by adding further parameters to the ={toc}= placeholder. Here are some examples:
 
 - ={toc}= lists headings after itself (which haven't been excluded), at levels 1-3.
