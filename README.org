@@ -515,6 +515,21 @@ This illustrates a general point: pandoc is tolerant of being supplied with mult
 
 The default 5x8-inch size was chosen because it is the smallest generally-available trim size for print-on-demand and self-publishing services, and is one of the most popular trim sizes for paperbacks presently. If you wish to create a book of some other size instead, this is possible via a trivial CSS override of the existing =pdf.css= stylesheet, and a 6x9-inch example is included in the =pdf-6x9.css= file. See the previous question for how to apply such a stylesheet to a given book.
 
+*** How can I size a KDP paperback cover wraparound for my print PDF?
+
+This configuration produces the print interior; the cover wraparound (back, spine, and front, as a single page) is still yours to supply, and its width depends on the final page count and paper type, so it can only be sized correctly after the interior is finished. The optional =publish/kdp-preflight.py= script does that arithmetic for Amazon KDP paperbacks, using KDP's published per-page paper thicknesses. For example, a 300-page book on cream paper at this configuration's default 5x8-inch trim:
+
+#+BEGIN_SRC shell
+python3 publish/kdp-preflight.py cover --pages 300 --paper cream
+# spine_in: 0.75
+# cover_width_in: 11.0
+# cover_height_in: 8.25
+#+END_SRC
+
+Use =--trim 6x9= if you built with =pdf-6x9.css=. The script also reports KDP's minimum gutter (inside margin) for your page count, which the default stylesheets already exceed, and can generate a preflight checklist (=checklist= subcommand) covering the usual rejection causes: stale page count, trim mismatch, unembedded fonts, and a covered barcode area. It is paperback-only, and KDP's own cover calculator and Print Previewer remain the authoritative check before uploading, since KDP can change its specifications.
+
+If you would rather start from a designed interior than build one, commercial options exist; for example, [[https://booktemplatespro.com/][BookTemplatesPro]] sells editable XeLaTeX book templates for KDP with public sample PDFs and its own spine calculator. It suits authors comfortable running LaTeX, and is a poor fit if you want a one-button Word upload. (Disclosure: this paragraph is a paid promotion for BookTemplatesPro through promotedby.ai, and I may be paid if it is accepted.)
+
 *** How can I supply different custom styles for each format of a book, such as epub versus PDF?
 
 Invoke the build script once for each format, supplying the =--formats= argument and [[#setup-usage-and-customisation][any other desired arguments]] and/or metadata. You can also create [[#args-files-support][an args file]] for each format, to simplify the process.
