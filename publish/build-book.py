@@ -77,6 +77,23 @@ def string_to_slug(text):
 	# Return in lowercase
 	return text.lower()
 
+def heading_to_slug(text):
+	# Turns a Markdown heading's text into the anchor id that pandoc generates for that heading.
+	# Unlike string_to_slug, this follows pandoc's auto_identifiers rules: inline formatting
+	# is dropped, punctuation other than "_", "-" and "." is removed, whitespace becomes
+	# hyphens, and everything up to the first letter is discarded.
+	# Remove emphasis and strong markers (at word edges, so snake_case survives), and code ticks.
+	text = re.sub(r'`', '', text)
+	text = re.sub(r'(?<![\w*])\*{1,3}(?=\S)|(?<=\S)\*{1,3}(?![\w*])', '', text)
+	text = re.sub(r'(?<![\w_])_{1,3}(?=\S)|(?<=\S)_{1,3}(?![\w_])', '', text)
+	text = text.lower()
+	# Pandoc's smart punctuation turns "--", "---" and "..." into dash and ellipsis characters, which are then removed.
+	text = re.sub(r'---|--|\.\.\.', '', text)
+	text = re.sub(r'[^\w\s.\-]', '', text)
+	text = re.sub(r'\s+', '-', text.strip())
+	text = re.sub(r'^[\W\d_]+', '', text)
+	return text if text else "section"
+
 def inline_markdown_to_html(text):
 	# Converts simple inline Markdown (code, bold, italic) to HTML.
 	# Pandoc doesn't process Markdown within HTML elements by default, so a ToC in HTML
@@ -157,7 +174,7 @@ def generate_toc(markdown_text, start=1, depth=3, ordered=True, plain=False, out
 		
 		# Generate anchor by turning the heading (never the toc override) into a slug,
 		# since that's what pandoc uses for the heading's own id.
-		slug = string_to_slug(heading_text)
+		slug = heading_to_slug(heading_text)
 		if id_override:
 			slug = id_override
 		
